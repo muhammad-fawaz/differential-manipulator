@@ -1,0 +1,4 @@
+mujoco>=3.17.0
+numpy>=2.0.0
+scipy>=1.14.0
+feetech-servo-sdk==1.0.0

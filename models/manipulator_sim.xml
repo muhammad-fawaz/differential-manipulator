@@ -1,0 +1,96 @@
+<mujoco model="differential_manipulator_5dof">
+  <compiler angle="radian" coordinate="local" inertiafromgeom="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <default>
+    <joint damping="0.15" armature="0.01"/>
+    <geom contype="1" conaffinity="1" friction="0.8 0.005 0.0001"/>
+    <position kp="25" kv="1.5"/>
+  </default>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.2 0.25 0.3" rgb2="0.05 0.05 0.08" width="512" height="3072"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.18 0.2 0.22" rgb2="0.24 0.26 0.28" width="512" height="512" mark="edge" markrgb="0.4 0.4 0.4"/>
+    <material name="grid_mat" texture="grid" texrepeat="6 6" texuniform="true" reflectance="0.1"/>
+    <material name="red_frame" rgba="0.72 0.14 0.14 1"/>
+    <material name="dark_link" rgba="0.22 0.24 0.26 1"/>
+    <material name="servo_gray" rgba="0.12 0.12 0.13 1"/>
+    <material name="gripper_silver" rgba="0.75 0.77 0.80 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.5 -0.5 1.5" dir="-0.5 0.5 -1" directional="true"/>
+    <geom name="floor" type="plane" size="1 1 0.05" material="grid_mat"/>
+
+    <body name="pedestal" pos="0 0 0">
+      <geom type="cylinder" size="0.07 0.015" pos="0 0 0.015" mass="0.30" material="dark_link"/>
+      <geom type="box" size="0.022 0.012 0.020" pos="0 0 0.03" mass="0.055" material="servo_gray"/>
+
+      <body name="base_u_frame" pos="0 0 0.05">
+        <joint name="base_yaw" type="hinge" axis="0 0 1" range="-3.1416 3.1416"/>
+        <geom type="cylinder" size="0.065 0.005" pos="0 0 0.005" mass="0.06" material="red_frame"/>
+        <geom type="box" size="0.015 0.005 0.075" pos="0 -0.035 0.08" mass="0.045" material="red_frame"/>
+        <geom type="box" size="0.015 0.005 0.075" pos="0  0.035 0.08" mass="0.045" material="red_frame"/>
+        <geom type="box" size="0.022 0.012 0.020" pos="0 -0.020 0.03" mass="0.055" material="servo_gray"/>
+        <geom type="box" size="0.022 0.012 0.020" pos="0  0.020 0.03" mass="0.055" material="servo_gray"/>
+
+        <body name="diff_carrier" pos="0 0 0.145">
+          <joint name="diff_pitch" type="hinge" axis="0 1 0" range="-1.8 1.8"/>
+          <geom type="sphere" size="0.022" pos="0 0 0" mass="0.05" material="gripper_silver"/>
+
+          <body name="forearm_link" pos="0 0 0">
+            <joint name="diff_roll" type="hinge" axis="0 0 1"/>
+            <geom type="capsule" fromto="0 0 0.02 0 0 0.15" size="0.016" mass="0.07" material="dark_link"/>
+            <geom type="box" size="0.022 0.012 0.020" pos="0 0 0.145" mass="0.055" material="servo_gray"/>
+
+            <body name="elbow_link" pos="0 0 0.15">
+              <joint name="elbow_pitch" type="hinge" axis="0 1 0" range="-2.1 2.1"/>
+              <geom type="capsule" fromto="0 0 0 0 0 0.10" size="0.014" mass="0.05" material="dark_link"/>
+              <geom type="box" size="0.022 0.012 0.020" pos="0 -0.012 0.095" mass="0.055" material="servo_gray"/>
+              <geom type="box" size="0.022 0.012 0.020" pos="0  0.012 0.095" mass="0.055" material="servo_gray"/>
+
+              <body name="gripper_base" pos="0 0 0.10">
+                <joint name="wrist_pitch" type="hinge" axis="0 1 0" range="-1.8 1.8"/>
+                <geom type="box" size="0.018 0.025 0.015" pos="0 0 0.015" mass="0.04" material="dark_link"/>
+
+                <body name="finger_left" pos="0 -0.014 0.03">
+                  <joint name="gripper_left" type="hinge" axis="1 0 0" range="0 0.75"/>
+                  <geom type="capsule" fromto="0 0 0 0 0.006 0.055" size="0.006" mass="0.015" material="gripper_silver"/>
+                </body>
+
+                <body name="finger_right" pos="0 0.014 0.03">
+                  <joint name="gripper_right" type="hinge" axis="-1 0 0" range="0 0.75"/>
+                  <geom type="capsule" fromto="0 0 0 0 -0.006 0.055" size="0.006" mass="0.015" material="gripper_silver"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <tendon>
+    <fixed name="diff_motor_left_tendon">
+      <joint joint="diff_pitch" coef="1"/>
+      <joint joint="diff_roll" coef="1"/>
+    </fixed>
+    <fixed name="diff_motor_right_tendon">
+      <joint joint="diff_pitch" coef="1"/>
+      <joint joint="diff_roll" coef="-1"/>
+    </fixed>
+  </tendon>
+
+  <equality>
+    <joint joint1="gripper_left" joint2="gripper_right" polycoef="0 1 0 0 0"/>
+  </equality>
+
+  <actuator>
+    <position name="M1_base_yaw" joint="base_yaw" ctrlrange="-3.14 3.14" forcerange="-2.94 2.94"/>
+    <position name="M2_diff_left" tendon="diff_motor_left_tendon" gear="2" ctrlrange="-6.28 6.28" forcerange="-2.94 2.94"/>
+    <position name="M3_diff_right" tendon="diff_motor_right_tendon" gear="2" ctrlrange="-6.28 6.28" forcerange="-2.94 2.94"/>
+    <position name="M4_elbow_pitch" joint="elbow_pitch" ctrlrange="-2.1 2.1" forcerange="-2.94 2.94"/>
+    <position name="M5_wrist_pitch" joint="wrist_pitch" ctrlrange="-1.8 1.8" forcerange="-2.94 2.94"/>
+    <position name="M6_gripper" joint="gripper_left" ctrlrange="0 0.75" forcerange="-2.94 2.94"/>
+  </actuator>
+</mujoco>
