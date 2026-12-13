@@ -6,7 +6,7 @@
 
 ```bash
 git clone <git-url>
-cd man_temp
+cd <repo_name>
 ```
 
 ### 2. Install dependencies and set up the virtual environment
